@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in or create your Deema account.">
+  <title>Sign in or create an account | Deema</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="login" data-page="login">
+  <div class="lwrap">
+    <aside class="lside">
+      <a class="lside-brand" href="index.html">Deema</a>
+      <h2 class="lside-title">Your crown doesn't need fixing.<br><em>Just a little tending.</em></h2>
+      <p class="lside-copy">Hair care for curly, coily, relaxed and high-porosity hair — made for wash days across South Africa.</p>
+      <div class="lside-points">
+        <span>✳ &nbsp;Three focused hair products</span>
+        <span>♡ &nbsp;Ingredient transparency in progress</span>
+        <span>⌁ &nbsp;Shop from anywhere in South Africa</span>
+      </div>
+      <span class="lside-foot">CARE FOR YOUR TEXTURE</span>
+    </aside>
+
+    <main class="lmain">
+      <form class="lcard" id="lform">
+        <a class="brand" href="index.html"><i data-i="cart"></i>Deema</a>
+        <h2 class="lhead">Welcome back</h2>
+        <p class="lsub">Sign in to continue to your Deema account.</p>
+        <label>Email<input class="field" id="lemail" type="email" required autocomplete="username" placeholder="you@example.com"></label>
+        <label>Password<input class="field" id="lpass" type="password" required autocomplete="current-password" placeholder="Your password"></label>
+        <p class="llink"><a href="#" id="showReset">Forgot password?</a></p>
+        <p id="lerr" class="lerr" hidden role="status" aria-live="polite"></p>
+        <button class="btn lprimary" type="submit" id="lbtn">Sign in</button>
+        <div class="ldivider"><span>or</span></div>
+        <button class="btn lgoogle" type="button" id="googleSignIn">Continue with Google</button>
+        <p class="lfoot">New to Deema? <a href="#" id="showReg">Create an account</a></p>
+      </form>
+
+      <form class="lcard" id="rform" hidden>
+        <a class="brand" href="index.html"><i data-i="cart"></i>Deema</a>
+        <h2 class="lhead">Create an account</h2>
+        <p class="lsub">Join Deema to save your bag, track orders and follow every wash day.</p>
+        <label>First name<input class="field" id="rfname" type="text" maxlength="80" required autocomplete="given-name" placeholder="Naledi"></label>
+        <label>Last name<input class="field" id="rlname" type="text" maxlength="80" autocomplete="family-name" placeholder="Dlamini"></label>
+        <label>Email<input class="field" id="remail" type="email" required autocomplete="username" placeholder="you@example.com"></label>
+        <label>Password<input class="field" id="rpass" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+        <p id="rerr" class="lerr" hidden role="status" aria-live="polite"></p>
+        <button class="btn lprimary" type="submit" id="rbtn">Create account</button>
+        <p class="lfoot">Already registered? <a href="#" id="showLogin">Sign in</a></p>
+      </form>
+
+      <form class="lcard" id="resetForm" hidden>
+        <a class="brand" href="index.html"><i data-i="cart"></i>Deema</a>
+        <h2 class="lhead">Reset your password</h2>
+        <p class="lsub">Enter your email and we'll send you a reset link.</p>
+        <label>Email<input class="field" id="resetEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <p id="resetError" class="lerr" hidden role="status" aria-live="polite"></p>
+        <button class="btn lprimary" type="submit" id="resetButton">Send reset link</button>
+        <p class="lfoot"><a href="#" id="backToLogin">← Back to sign in</a></p>
+      </form>
+
+      <section class="lcard" id="verifyCard" hidden aria-labelledby="verifyHeading">
+        <a class="brand" href="index.html"><i data-i="cart"></i>Deema</a>
+        <h2 class="lhead" id="verifyHeading">Check your email</h2>
+        <p class="lsub">Verify <strong id="verifyAddress"></strong> using the link in your inbox before continuing.</p>
+        <p id="verifyStatus" class="lerr" role="status" aria-live="polite"></p>
+        <button class="btn lprimary" type="button" id="resendVerification">Resend verification email</button>
+        <button class="btn lgoogle" type="button" id="checkVerification">I've verified my email</button>
+        <p class="lfoot"><button class="text-button" type="button" id="verificationSignOut">Use a different account</button></p>
+      </section>
+    </main>
+  </div>
+
+  <script src="Deema/firebase-config.js"></script>
+  <script src="admin-auth.js"></script>
+  <script src="ui.js"></script>
+  <script src="pages.js"></script>
+  <script>
+    (function () {
+      var loginForm = document.getElementById("lform");
+      var registerForm = document.getElementById("rform");
+      var resetForm = document.getElementById("resetForm");
+      var verifyCard = document.getElementById("verifyCard");
+      var verifyAddress = document.getElementById("verifyAddress");
+      var verifyStatus = document.getElementById("verifyStatus");
+      function showForm(form) {
+        [loginForm, registerForm, resetForm, verifyCard].forEach(function (item) { item.hidden = item !== form; });
+        if (form === loginForm) {
+          document.getElementById("lbtn").disabled = false;
+          document.getElementById("lbtn").textContent = "Sign in";
+          document.getElementById("googleSignIn").disabled = false;
+          document.getElementById("googleSignIn").textContent = "Continue with Google";
+        }
+        if (form === registerForm) {
+          document.getElementById("rbtn").disabled = false;
+          document.getElementById("rbtn").textContent = "Create account";
+        }
+      }
+      function continueAuth(result) {
+        if (result.role === "verification") {
+          showForm(verifyCard);
+          verifyAddress.textContent = result.email || "your email address";
+          verifyStatus.textContent = result.message || (new URLSearchParams(location.search).has("verified")
+            ? "If you just verified your address, select “I've verified my email” to continue."
+            : "Open the verification link in your inbox. If you can't find it, request another one below.");
+        } else {
+          location.href = result.redirect;
+        }
+      }
+
+      document.getElementById("showReg").addEventListener("click", function (event) {
+        event.preventDefault(); showForm(registerForm);
+      });
+      document.getElementById("showLogin").addEventListener("click", function (event) {
+        event.preventDefault(); showForm(loginForm);
+      });
+      document.getElementById("showReset").addEventListener("click", function (event) {
+        event.preventDefault();
+        document.getElementById("resetEmail").value = document.getElementById("lemail").value;
+        showForm(resetForm);
+      });
+      document.getElementById("backToLogin").addEventListener("click", function (event) {
+        event.preventDefault(); showForm(loginForm);
+      });
+
+      registerForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var error = document.getElementById("rerr");
+        var button = document.getElementById("rbtn");
+        error.hidden = true; button.disabled = true;
+        try {
+          var result = await window.unifiedRegister(
+            document.getElementById("rfname").value,
+            document.getElementById("rlname").value,
+            document.getElementById("remail").value,
+            document.getElementById("rpass").value
+          );
+          continueAuth(result);
+        } catch (ex) {
+          error.textContent = ex && ex.friendly ? ex.friendly : "Registration failed. Please try again.";
+          error.hidden = false; button.disabled = false;
+        }
+      });
+
+      document.getElementById("googleSignIn").addEventListener("click", async function (event) {
+        var button = event.currentTarget;
+        var error = document.getElementById("lerr");
+        error.hidden = true; button.disabled = true; button.textContent = "Connecting to Google...";
+        try {
+          var result = await window.unifiedGoogleSignIn();
+          continueAuth(result);
+        } catch (ex) {
+          error.textContent = ex && ex.code === "auth/popup-blocked"
+            ? "Your browser blocked the Google sign-in window. Allow pop-ups and try again."
+            : ex && ex.code === "auth/popup-closed-by-user"
+              ? "Google sign-in was closed before it finished. Try again."
+              : ex && ex.code === "auth/unauthorized-domain"
+                ? "This website is not authorized for Google sign-in yet."
+                : ex && ex.friendly ? ex.friendly : "Google sign-in failed. Please try again.";
+          error.hidden = false; button.disabled = false; button.textContent = "Continue with Google";
+        }
+      });
+
+      resetForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var button = document.getElementById("resetButton");
+        var error = document.getElementById("resetError");
+        error.hidden = true; button.disabled = true;
+        try {
+          await window.unifiedPasswordReset(document.getElementById("resetEmail").value);
+          error.style.color = "#28744b";
+          error.textContent = "If an account exists for this email, a password reset link has been sent.";
+          error.hidden = false;
+        } catch (ex) {
+          error.style.color = "#c0392b";
+          error.textContent = ex && ex.friendly ? ex.friendly : "The reset link could not be sent. Please try again.";
+          error.hidden = false;
+        } finally { button.disabled = false; }
+      });
+
+      document.getElementById("resendVerification").addEventListener("click", async function (event) {
+        var button = event.currentTarget;
+        button.disabled = true;
+        verifyStatus.textContent = "";
+        try {
+          await window.unifiedResendEmailVerification();
+          verifyStatus.textContent = "A new verification link has been sent. Check your inbox and spam folder.";
+        } catch (ex) {
+          verifyStatus.textContent = ex && ex.code === "auth/too-many-requests"
+            ? "Too many attempts. Wait a little before requesting another email."
+            : ex && ex.message ? ex.message : "The verification email could not be sent. Please try again.";
+        } finally { button.disabled = false; }
+      });
+
+      document.getElementById("checkVerification").addEventListener("click", async function (event) {
+        var button = event.currentTarget;
+        button.disabled = true;
+        verifyStatus.textContent = "Checking your email verification…";
+        try {
+          var result = await window.unifiedConfirmEmailVerification();
+          location.href = result.redirect;
+        } catch (ex) {
+          verifyStatus.textContent = ex && ex.code === "auth/email-not-verified"
+            ? ex.message
+            : "We couldn't confirm verification. Sign in again after opening the link from your email.";
+        } finally { button.disabled = false; }
+      });
+
+      document.getElementById("verificationSignOut").addEventListener("click", async function () {
+        try {
+          await window.unifiedSignOut();
+          showForm(loginForm);
+          verifyStatus.textContent = "";
+        } catch (ex) {
+          verifyStatus.textContent = "Could not sign out. Please refresh the page and try again.";
+        }
+      });
+
+      if (window.location.hash === "#register") showForm(registerForm);
+    })();
+  </script>
+</body>
+</html>

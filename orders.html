@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders | Deema Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body data-page="orders">
+<aside class="side">
+  <a class="brand" href="admin.html"><i data-i="cart"></i>Deema</a>
+  <nav>
+    <a href="admin.html"><i data-i="grid"></i>Dashboard</a>
+    <a class="on" href="orders.html"><i data-i="orders"></i>Orders<span class="tag">Active</span></a>
+    <a href="products.html"><i data-i="tag"></i>Products</a>
+    <a href="customers.html"><i data-i="users"></i>Customers</a>
+    <a href="invoices.html"><i data-i="orders"></i>Invoices</a>
+    <a href="marketing.html"><i data-i="mega"></i>Marketing</a>
+  </nav>
+  <div class="foot">
+    <a href="login.html"><i data-i="out"></i>Logout</a>
+  </div>
+</aside>
+<main class="main">
+  <header class="top">
+    <h1>Orders</h1>
+    <div class="tools">
+      <button id="btnSearch" aria-label="Search"><i data-i="search"></i></button>
+      <button class="bell" id="btnBell" aria-label="Notifications"><i data-i="bell"></i></button>
+      <button class="avatar" id="btnUser" aria-label="Account menu">AD</button>
+    </div>
+  </header>
+  <div id="view"></div>
+</main>
+<script src="Deema/firebase-config.js"></script>
+<script src="admin-auth.js"></script>
+<script src="admin.js"></script>
+<script src="ui.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

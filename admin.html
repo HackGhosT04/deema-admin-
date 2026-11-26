@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | Deema Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body data-page="dashboard">
+<aside class="side">
+  <a class="brand" href="admin.html"><i data-i="cart"></i>Deema</a>
+  <nav>
+    <a class="on" href="admin.html"><i data-i="grid"></i>Dashboard<span class="tag">Active</span></a>
+    <a href="orders.html"><i data-i="orders"></i>Orders</a>
+    <a href="products.html"><i data-i="tag"></i>Products</a>
+    <a href="customers.html"><i data-i="users"></i>Customers</a>
+    <a href="invoices.html"><i data-i="orders"></i>Invoices</a>
+    <a href="marketing.html"><i data-i="mega"></i>Marketing</a>
+  </nav>
+  <div class="foot">
+    <a href="login.html"><i data-i="out"></i>Logout</a>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="top">
+    <h1>Dashboard</h1>
+    <div class="tools">
+      <button id="btnSearch" aria-label="Search"><i data-i="search"></i></button>
+      <button class="bell" id="btnBell" aria-label="Notifications"><i data-i="bell"></i></button>
+      <button class="avatar" id="btnUser" aria-label="Account menu">AD</button>
+    </div>
+  </header>
+  <p class="admin-preview-notice" id="admin-preview-notice" hidden role="status">Local preview — Firebase access is disabled. Live customer and order data are not displayed.</p>
+
+  <div class="welcome">
+    <h2>Welcome back, Admin!</h2>
+    <button class="date" id="btnDate" disabled><i data-i="cal"></i><span id="dateLabel">Last 30 days</span></button>
+  </div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Paid revenue</h3>
+      <div class="legend"><b class="dot"></b>Latest 500 orders</div>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="panel">
+    <h3 class="pad">Recent Orders</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Order ID</th><th>Customer Name</th><th>Location</th><th>Payment Provider</th><th>Date</th><th>Status</th><th>Items</th><th>Total Amount</th><th>Actions</th></tr></thead>
+        <tbody id="orders"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="Deema/firebase-config.js"></script>
+<script src="admin-auth.js"></script>
+<script src="admin.js"></script>
+<script src="ui.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>
