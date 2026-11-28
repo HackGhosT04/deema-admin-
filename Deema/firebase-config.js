@@ -29,5 +29,5 @@ if (isLocalDeemaHost && isRepositoryLiveServer) {
   window.DEEMA_STOREFRONT_URL = "https://deema-f8uo.onrender.com/";
 } else {
   window.DEEMA_STOREFRONT_URL = "https://deema-f8uo.onrender.com/";
-  window.DEEMA_ADMIN_URL = "https://deema-admin-428cb.web.app/";
+  window.DEEMA_ADMIN_URL = new URL("/", window.location.origin).href;
 }
