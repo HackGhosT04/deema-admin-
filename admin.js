@@ -39,7 +39,7 @@ const shortDate = ts => {
 // Format payment provider for display
 const formatPaymentProvider = method => {
   const map = {
-    'payfast': 'PayFast'
+    'paystack': 'Paystack'
   };
   return map[method] || method;
 };

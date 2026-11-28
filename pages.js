@@ -25,7 +25,7 @@ PAGES.orders = () => {
   view.innerHTML = `<div class="toolbar"><input class="field search" id="q" placeholder="Search orders" value="${esc(q)}"><div class="chips" id="chips"></div></div>
   <section class="panel"><div class="tbl"><table><thead><tr><th>Order ID</th><th>Customer Name</th><th>Location</th><th>Payment Provider</th><th>Date</th><th>Status</th><th>Items</th><th>Total Amount</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></section>`;
   const draw = () => {
-    $('#chips').innerHTML = chipsHtml(['All', 'Pending', 'Paid', 'Payment review required', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'], f) + chipsHtml(['All', 'PayFast'], pf, 'pp:');
+    $('#chips').innerHTML = chipsHtml(['All', 'Pending', 'Paid', 'Payment review required', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'], f) + chipsHtml(['All', 'Paystack'], pf, 'pp:');
     const l = rows.filter(r => 
       (f === 'All' || r.status === f) && 
       (pf === 'All' || r.provider === pf) && 
@@ -187,7 +187,7 @@ PAGES.orders = () => {
           customerPhone: data.customerPhone || '',
           name: data.customerName || data.customerEmail || data.uid || 'Customer',
           location: [address.street2, address.city, address.state, address.postcode].filter(Boolean).join(', '),
-          provider: data.paymentMethod === 'payfast' ? 'PayFast' : data.paymentMethod || '—',
+          provider: data.paymentMethod === 'paystack' ? 'Paystack' : data.paymentMethod || '—',
           paymentReference: data.paymentReference || data.merchantTransactionId || '',
           date: createdAt ? createdAt.toLocaleDateString('en-ZA') : '—',
           status: labels[statusCode] || statusCode,
