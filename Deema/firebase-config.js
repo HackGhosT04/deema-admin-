@@ -26,8 +26,8 @@ if (isLocalDeemaHost && isRepositoryLiveServer) {
   window.DEEMA_STOREFRONT_URL = window.location.origin.replace("admin.localhost", "localhost") + "/";
 } else if (isLocalDeemaHost) {
   window.DEEMA_ADMIN_URL = new URL("/", window.location.origin).href;
-  window.DEEMA_STOREFRONT_URL = "https://deema-f8uo.onrender.com/";
+  window.DEEMA_STOREFRONT_URL = new URL("/", window.location.origin).href;
 } else {
-  window.DEEMA_STOREFRONT_URL = "https://deema-f8uo.onrender.com/";
+  window.DEEMA_STOREFRONT_URL = "https://deemabeauty.co.za/";
   window.DEEMA_ADMIN_URL = new URL("/", window.location.origin).href;
 }
