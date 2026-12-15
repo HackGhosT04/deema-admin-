@@ -25,7 +25,7 @@ PAGES.orders = () => {
   view.innerHTML = `<div class="toolbar"><input class="field search" id="q" placeholder="Search orders" value="${esc(q)}"><div class="chips" id="chips"></div></div>
   <section class="panel"><div class="tbl"><table><thead><tr><th>Order ID</th><th>Customer Name</th><th>Location</th><th>Payment Provider</th><th>Date</th><th>Status</th><th>Items</th><th>Total Amount</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></section>`;
   const draw = () => {
-    $('#chips').innerHTML = chipsHtml(['All', 'Pending', 'Paid', 'Payment review required', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'], f) + chipsHtml(['All', 'Paystack'], pf, 'pp:');
+    $('#chips').innerHTML = chipsHtml(['All', 'Pending', 'Paid', 'Payment review required', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'], f) + chipsHtml(['All', 'Ozow'], pf, 'pp:');
     const l = rows.filter(r => 
       (f === 'All' || r.status === f) && 
       (pf === 'All' || r.provider === pf) && 
@@ -64,6 +64,7 @@ PAGES.orders = () => {
         <p><strong>Customer UID:</strong> ${esc(r.uid || '—')}</p>
         <p><strong>Status:</strong> ${esc(r.status)}</p>
         <p><strong>Payment:</strong> ${esc(r.provider)} · ${esc(r.total)} · Ref ${esc(r.paymentReference || '—')}</p>
+        <p><strong>Refund status:</strong> ${esc(r.refundStatus || '—')}</p>
         <p><strong>Subtotal:</strong> R${(r.subtotalCents / 100).toFixed(2)} · <strong>Delivery:</strong> R${(r.shippingCents / 100).toFixed(2)} · <strong>Discount:</strong> R${(r.discountCents / 100).toFixed(2)}</p>
         <p><strong>Delivery option:</strong> ${esc(r.deliveryProvider || '—')}</p>
         <p><strong>Placed:</strong> ${esc(r.date)}</p>
@@ -75,8 +76,13 @@ PAGES.orders = () => {
       return;
     }
     
-    const statuses = ['pending-payment', 'payment-review-required', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'];
+    const statuses = ['pending-payment', 'payment-review-required', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
     if (r.statusCode === 'paid') statuses.unshift('paid');
+    if (r.statusCode === 'refunded' ||
+        (r.provider === 'Ozow' && r.paymentStatus === 'paid' &&
+         !['pending', 'submitted', 'complete'].includes(r.refundStatus))) {
+      statuses.push('refunded');
+    }
     const statusOptions = statuses.map(s => `<option value="${s}"${s === r.statusCode ? ' selected' : ''}>${s.replace(/-/g, ' ')}</option>`).join('');
     const carriers = ['BobGo', 'Courier Guy', 'Fastway', 'Aramex', 'DHL', 'FedEx', 'UPS', 'Other'];
     const carrierOptions = carriers.map(c => {
@@ -112,7 +118,19 @@ PAGES.orders = () => {
             const projectId = window.DEEMA_FIREBASE_CONFIG.projectId;
             
             // Update status if changed
-            if (newStatus !== oldStatus) {
+            if (newStatus === 'refunded' && newStatus !== oldStatus) {
+              const resp = await fetch(`https://europe-west1-${projectId}.cloudfunctions.net/requestOzowRefund`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ orderId: r.id })
+              });
+              const data = await resp.json();
+              if (!resp.ok) throw new Error(data.error || 'Failed to request the Ozow refund');
+              toast(`Refund request ${data.status}. The order updates after Ozow confirms it.`);
+            } else if (newStatus !== oldStatus) {
               const resp = await fetch(`https://europe-west1-${projectId}.cloudfunctions.net/updateOrderStatus`, {
                 method: 'POST',
                 headers: {
@@ -187,7 +205,9 @@ PAGES.orders = () => {
           customerPhone: data.customerPhone || '',
           name: data.customerName || data.customerEmail || data.uid || 'Customer',
           location: [address.street2, address.city, address.state, address.postcode].filter(Boolean).join(', '),
-          provider: data.paymentMethod === 'paystack' ? 'Paystack' : data.paymentMethod || '—',
+          provider: data.paymentMethod === 'ozow' ? 'Ozow' : data.paymentMethod || '—',
+          paymentStatus: data.paymentStatus || '',
+          refundStatus: data.refundStatus || '',
           paymentReference: data.paymentReference || data.merchantTransactionId || '',
           date: createdAt ? createdAt.toLocaleDateString('en-ZA') : '—',
           status: labels[statusCode] || statusCode,
@@ -267,8 +287,8 @@ PAGES.products = () => {
   });
   const form = p => modal(p ? 'Edit product' : 'Upload product', `
     <label>Product photo${p ? ' (leave blank to keep the current one)' : ''}<input class="field" id="mImg" type="file" accept="image/*"></label>
-    <label>Name<input class="field" id="m1" value="${p ? esc(p.name) : ''}" placeholder="e.g. Hydrating Hair Spray"></label>
-    <label>Description<input class="field" id="mDesc" value="${p ? esc(p.description) : ''}" placeholder="Short description"></label>
+    <label>Name<input class="field" id="m1" maxlength="120" value="${p ? esc(p.name) : ''}" placeholder="e.g. Hydrating Hair Spray"></label>
+    <label>Description<input class="field" id="mDesc" maxlength="500" value="${p ? esc(p.description) : ''}" placeholder="Short description"></label>
     <label>Subtitle<input class="field" id="mSubtitle" value="${p ? esc(p.subtitle) : ''}" maxlength="240" placeholder="Optional product detail"></label>
     <label>Category<input class="field" id="mCategory" value="${p ? esc(p.category) : 'nourish'}" maxlength="40" placeholder="e.g. nourish"></label>
     <label>Price (R)<input class="field" id="m2" type="number" min="0" step="0.01" value="${p ? p.price : ''}"></label>
@@ -280,24 +300,35 @@ PAGES.products = () => {
     <label><input id="mBundle" type="checkbox"${p && p.isBundle ? ' checked' : ''}> List as a bundle</label>`,
     [{ label: p ? 'Save changes' : 'Upload product', fn: m => {
       const name = $('#m1', m).value.trim(), price = +$('#m2', m).value;
+      const description = $('#mDesc', m).value.trim();
       const availableStock = Number($('#m3', m).value);
       const reservedStock = p ? p.reservedStock : 0;
       const stock = availableStock + reservedStock;
       const file = $('#mImg', m).files[0];
+      const directions = $('#mDirections', m).value.split(/\r?\n/).map((step) => step.trim()).filter(Boolean);
       if (!name || !Number.isFinite(price) || price < 0 || !Number.isSafeInteger(availableStock) ||
           availableStock < 0 || !Number.isSafeInteger(stock) || stock > 100000) {
         toast('Enter a name, valid price and a whole-number available quantity between 0 and 100,000.');
         return false;
       }
+      if (name.length > 120 || description.length > 500 || directions.length > 20) {
+        toast('Keep the name under 120 characters, description under 500 characters, and directions to 20 steps or fewer.');
+        return false;
+      }
       if (!p && !file) { toast('Choose a product photo to upload'); return false; }
+      if (file && (file.size === 0 || file.size >= 5 * 1024 * 1024 ||
+          (file.type && !file.type.startsWith('image/')))) {
+        toast('Choose a valid image smaller than 5 MB.');
+        return false;
+      }
       const btn = $('.macts .btn:not(.ghost)', m); if (btn) { btn.disabled = true; btn.textContent = 'Uploading…'; }
       window.adminSaveProduct({
         id: p && p.id,
         name,
-        description: $('#mDesc', m).value.trim(),
+        description,
         subtitle: $('#mSubtitle', m).value.trim(),
         ingredients: $('#mIngredients', m).value.trim(),
-        directions: $('#mDirections', m).value.split(/\r?\n/).map((step) => step.trim()).filter(Boolean),
+        directions,
         category: $('#mCategory', m).value.trim(),
         badge: $('#mBadge', m).value.trim(),
         isBundle: $('#mBundle', m).checked,

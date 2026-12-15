@@ -128,12 +128,13 @@ th:last-child, td:last-child { text-align: right; }
 .empty { text-align: center; color: var(--muted); padding: 30px; }
 
 /* ---- Modals, toasts, popovers ---- */
-.overlay { position: fixed; inset: 0; background: rgba(58, 32, 2, .5); display: grid; place-items: center; padding: 16px; z-index: 50; animation: fade .15s; }
-.modal { background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 22px; width: min(420px, 100%); box-shadow: 0 22px 50px rgba(58, 32, 2, .28); animation: pop .18s; }
+.overlay { position: fixed; inset: 0; overflow-y: auto; background: rgba(58, 32, 2, .5); display: grid; place-items: center; padding: 16px; z-index: 50; animation: fade .15s; }
+.modal { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 22px; width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: hidden; box-shadow: 0 22px 50px rgba(58, 32, 2, .28); animation: pop .18s; }
 .modal h3 { margin: 0 0 14px; font-family: var(--serif); font-size: 20px; font-weight: 500; color: var(--forest-dark); }
 .modal label { display: block; margin-bottom: 12px; font-weight: 600; font-size: 11px; letter-spacing: .04em; color: var(--forest-dark); }
 .modal label .field { margin-top: 4px; }
-.macts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.modal > div:not(.macts) { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.macts { display: flex; flex: none; justify-content: flex-end; gap: 8px; margin-top: 6px; padding-top: 12px; background: var(--card); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(6px); } }
 .toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 60; }
