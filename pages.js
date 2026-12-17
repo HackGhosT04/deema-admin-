@@ -251,10 +251,81 @@ PAGES.products = () => {
   let builtInInventory = new Map();
   view.innerHTML = `<div class="toolbar"><input class="field search" id="q" placeholder="Search products"><button class="btn" id="import-legacy">Import current catalog</button><button class="btn right" id="add">Add product</button></div>
   <p class="form-status">Import the existing Deema catalog, or use “Add product” to upload a product photo, details, price and stock. Visible products appear in the storefront; set the real on-hand quantity before opening checkout.</p>
+  <section class="panel"><div class="panel-head"><h3>Checkout delivery pricing</h3></div>
+    <p class="form-status">Product prices are saved to the catalog and read by the checkout server. These delivery settings are also used by the server for new quotes and payment requests. Pending orders keep their original price.</p>
+    <form id="delivery-settings-form" class="toolbar">
+      <label>Delivery fee (R)<input class="field" id="delivery-fee" type="number" min="0" max="100000" step="0.01" value="99.00" required></label>
+      <label>Free delivery above product subtotal (R)<input class="field" id="free-delivery-threshold" type="number" min="0" max="100000" step="0.01" value="850.00" required></label>
+      <button class="btn" id="save-delivery-settings" type="submit">Save delivery pricing</button>
+    </form>
+    <p class="form-status" id="delivery-settings-status" role="status" aria-live="polite"></p>
+  </section>
   <p class="form-status" id="catalog-import-status" role="status" aria-live="polite"></p>
   <section class="panel" id="legacy-inventory-panel"><div class="panel-head"><h3>Legacy inventory (before catalog import)</h3></div><div class="tbl"><table><thead><tr><th>Product</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Actions</th></tr></thead><tbody id="built-in-rows"></tbody></table></div></section>
   <section class="panel"><div class="tbl"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Visible</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></section>`;
   let q = '';
+  const parseRandToCents = (value) => {
+    const match = String(value).trim().match(/^(\d{1,6})(?:\.(\d{1,2}))?$/);
+    if (!match) return null;
+    const cents = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
+    return Number.isSafeInteger(cents) && cents <= 10000000 ? cents : null;
+  };
+  const loadDeliverySettings = async () => {
+    const status = $('#delivery-settings-status');
+    try {
+      const { db } = await window.adminReady();
+      const snapshot = await db.collection('storeSettings').doc('commerce').get();
+      if (!snapshot.exists) return;
+      const settings = snapshot.data();
+      if (Number.isSafeInteger(settings.shippingFeeCents) && settings.shippingFeeCents >= 0 &&
+          settings.shippingFeeCents <= 10000000) {
+        $('#delivery-fee').value = (settings.shippingFeeCents / 100).toFixed(2);
+      }
+      if (Number.isSafeInteger(settings.freeShippingThresholdCents) &&
+          settings.freeShippingThresholdCents >= 0 && settings.freeShippingThresholdCents <= 10000000) {
+        $('#free-delivery-threshold').value = (settings.freeShippingThresholdCents / 100).toFixed(2);
+      }
+      if (!Number.isSafeInteger(settings.shippingFeeCents) ||
+          !Number.isSafeInteger(settings.freeShippingThresholdCents)) {
+        status.textContent = 'Saved delivery settings are incomplete or invalid. Review both values and save to repair them.';
+      }
+    } catch (error) {
+      console.error('Could not load checkout delivery settings.', error);
+      status.textContent = error.message || 'Could not load delivery settings.';
+    }
+  };
+  $('#delivery-settings-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const shippingFeeCents = parseRandToCents($('#delivery-fee').value);
+    const freeShippingThresholdCents = parseRandToCents($('#free-delivery-threshold').value);
+    const status = $('#delivery-settings-status');
+    if (shippingFeeCents === null || freeShippingThresholdCents === null) {
+      status.textContent = 'Enter delivery amounts between R0 and R100,000, using no more than two decimal places.';
+      return;
+    }
+    const button = $('#save-delivery-settings');
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    try {
+      const fb = await window.adminReady();
+      const user = fb.auth.currentUser;
+      if (!user) throw new Error('Sign in again before changing delivery pricing.');
+      await fb.db.collection('storeSettings').doc('commerce').set({
+        shippingFeeCents,
+        freeShippingThresholdCents,
+        updatedAt: fb.serverTimestamp(),
+        updatedBy: user.uid
+      }, { merge: true });
+      status.textContent = 'Delivery pricing saved. New checkout quotes and payment requests will use these settings.';
+    } catch (error) {
+      console.error('Could not save checkout delivery settings.', error);
+      status.textContent = error.message || 'Could not save delivery settings.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Save delivery pricing';
+    }
+  });
+  loadDeliverySettings();
   const drawBuiltInInventory = () => {
     $('#built-in-rows').innerHTML = builtIns.filter((product) => !items.some((item) => item.id === product.id)).map((product) => {
       const inventory = builtInInventory.get(product.id) || { stock: 0, reservedStock: 0 };
